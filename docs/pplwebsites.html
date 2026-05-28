@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ppllabs129 — Storage & Bandwidth Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f0f4f8;
+  --bg2:#e6edf5;
+  --surface:#ffffff;
+  --surface2:#f5f8fc;
+  --border:#d1dde8;
+  --border2:#b8ccd9;
+  --text:#0f2236;
+  --text2:#3a5570;
+  --muted:#7a99b0;
+  --accent-bw:#1a6fd4;
+  --accent-bw-mid:#2d84e8;
+  --accent-bw-light:#deeaf9;
+  --accent-bw-dim:#eaf3fd;
+  --accent-st:#0fa86a;
+  --accent-st-mid:#12c47c;
+  --accent-st-light:#d0f2e4;
+  --accent-st-dim:#e8faf3;
+  --danger:#d93025;
+  --font-d:'Syne',sans-serif;
+  --font-m:'DM Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-m);font-size:13px;min-height:100vh;line-height:1.5}
+
+header{
+  background:var(--accent-bw);
+  padding:16px 28px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 12px rgba(26,111,212,0.18);
+}
+.logo{font-family:var(--font-d);font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px;color:#fff}
+.logo-dot{width:9px;height:9px;border-radius:50%;background:#34e8a0}
+.header-meta{font-size:11px;color:rgba(255,255,255,0.7);text-align:right}
+.header-meta span{color:#fff;font-weight:500}
+
+main{padding:24px 28px;max-width:1400px;margin:0 auto}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.mc{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px 18px;
+  position:relative;overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,0.06);
+}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.mc.bw::before{background:linear-gradient(90deg,var(--accent-bw),var(--accent-bw-mid))}
+.mc.st::before{background:linear-gradient(90deg,var(--accent-st),var(--accent-st-mid))}
+.mc.n::before{background:linear-gradient(90deg,#90b8d8,#b8d0e8)}
+.mlabel{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.mval{font-family:var(--font-d);font-size:21px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+.mval.bw{color:var(--accent-bw)}
+.mval.st{color:var(--accent-st)}
+
+.fp{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:16px 20px;margin-bottom:12px;
+  box-shadow:0 1px 4px rgba(0,0,0,0.05);
+}
+.fp-title{
+  font-family:var(--font-d);font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;
+}
+.fp-title.bw{color:var(--accent-bw)}
+.fp-title.st{color:var(--accent-st)}
+.fp-title.n{color:var(--muted)}
+
+.filter-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:5px}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.dot-bw{background:var(--accent-bw)}
+.dot-st{background:var(--accent-st)}
+.rsep{font-size:13px;color:var(--muted);padding-bottom:8px}
+input[type=text]{
+  background:var(--surface2);
+  border:1.5px solid var(--border);
+  border-radius:8px;color:var(--text);
+  font-family:var(--font-m);font-size:12px;
+  padding:7px 10px;width:118px;outline:none;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+input[type=text]:focus{
+  border-color:var(--accent-bw);
+  background:#fff;
+  box-shadow:0 0 0 3px rgba(26,111,212,0.1);
+}
+input[type=text].invalid{border-color:var(--danger);box-shadow:0 0 0 3px rgba(217,48,37,0.1)}
+input.wide{width:160px}
+.hint{font-size:10px;color:var(--muted);margin-top:2px}
+.rbtn{
+  background:#fff;border:1.5px solid var(--border2);
+  border-radius:8px;color:var(--text2);
+  font-family:var(--font-m);font-size:11px;
+  padding:7px 16px;cursor:pointer;
+  transition:all .15s;align-self:flex-end;
+  font-weight:500;
+}
+.rbtn:hover{background:var(--accent-bw);color:#fff;border-color:var(--accent-bw)}
+.rbtn:active{transform:scale(.97)}
+
+.result-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px}
+.rc{font-size:11px;color:var(--muted)}
+.rc span{color:var(--text);font-weight:500}
+.legend{display:flex;gap:14px}
+.li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.ls{width:9px;height:9px;border-radius:2px}
+
+.tw{
+  border:1px solid var(--border);border-radius:12px;
+  overflow:hidden;overflow-x:auto;
+  box-shadow:0 1px 6px rgba(0,0,0,0.06);
+}
+table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:960px}
+thead{background:var(--bg2)}
+th{
+  font-family:var(--font-d);font-size:10px;font-weight:700;
+  color:var(--text2);text-transform:uppercase;letter-spacing:.07em;
+  padding:11px 12px;text-align:left;
+  border-bottom:1.5px solid var(--border);
+  cursor:pointer;user-select:none;white-space:nowrap;
+  transition:color .15s,background .15s;
+}
+th:hover{color:var(--accent-bw);background:var(--accent-bw-dim)}
+th.active{color:var(--accent-bw);background:var(--accent-bw-dim)}
+th .si{opacity:.4;font-size:10px;margin-left:3px}
+th.active .si{opacity:1}
+td{
+  padding:9px 12px;border-bottom:1px solid var(--border);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  transition:background .1s;background:#fff;
+}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--accent-bw-dim)}
+tbody tr:nth-child(even) td{background:var(--surface2)}
+tbody tr:nth-child(even):hover td{background:var(--accent-bw-dim)}
+
+.cn{font-family:var(--font-m);font-size:12px;color:var(--text);font-weight:500}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.pill-bw{background:var(--accent-bw-light);color:var(--accent-bw);border:1px solid rgba(26,111,212,0.2)}
+.pill-st{background:var(--accent-st-light);color:var(--accent-st);border:1px solid rgba(15,168,106,0.2)}
+.cm{color:var(--text2);font-size:12px}
+.bw-cell{display:flex;align-items:center;gap:7px}
+.bt{flex:1;height:5px;background:var(--bg2);border-radius:3px;overflow:hidden;min-width:40px;border:1px solid var(--border)}
+.bf{height:100%;border-radius:3px}
+.bp{font-size:10px;color:var(--muted);min-width:30px;text-align:right}
+.nr{text-align:center;padding:48px;color:var(--muted);font-size:12px;background:#fff}
+.nr strong{display:block;font-family:var(--font-d);font-size:16px;color:var(--border2);margin-bottom:6px}
+
+footer{
+  border-top:1px solid var(--border);
+  padding:14px 28px;text-align:center;
+  font-size:10px;color:var(--muted);margin-top:28px;
+  background:var(--surface);
+}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent-bw)}
+
+@media(max-width:768px){main{padding:14px}.metrics{grid-template-columns:repeat(2,1fr)}.filter-row{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-dot"></div>ppllabs129 dashboard</div>
+  <div class="header-meta">Storage &amp; Bandwidth &nbsp;·&nbsp; Period: <span>28 Apr – 28 May 2026</span></div>
+</header>
+
+<main>
+  <div class="metrics">
+    <div class="mc n"><div class="mlabel">Sites shown</div><div class="mval" id="m-count">—</div></div>
+    <div class="mc bw"><div class="mlabel">Total bandwidth</div><div class="mval bw" id="m-bw">—</div></div>
+    <div class="mc st"><div class="mlabel">Total storage</div><div class="mval st" id="m-st">—</div></div>
+    <div class="mc n"><div class="mlabel">Avg bandwidth / site</div><div class="mval" id="m-avg">—</div></div>
+  </div>
+
+  <div class="fp">
+    <div class="fp-title bw">Bandwidth filter</div>
+    <div class="filter-row">
+      <div class="fg"><label><span class="dot dot-bw"></span>Min</label><input type="text" id="bwMin" placeholder="e.g. 1gb"/></div>
+      <span class="rsep">—</span>
+      <div class="fg"><label><span class="dot dot-bw"></span>Max</label><input type="text" id="bwMax" placeholder="e.g. 100gb"/></div>
+      <div class="hint" style="align-self:center">Accepts: 500mb &nbsp;·&nbsp; 5gb &nbsp;·&nbsp; 1.2tb</div>
+    </div>
+  </div>
+
+  <div class="fp">
+    <div class="fp-title st">Storage filter</div>
+    <div class="filter-row">
+      <div class="fg"><label><span class="dot dot-st"></span>Min</label><input type="text" id="stMin" placeholder="e.g. 500mb"/></div>
+      <span class="rsep">—</span>
+      <div class="fg"><label><span class="dot dot-st"></span>Max</label><input type="text" id="stMax" placeholder="e.g. 5gb"/></div>
+      <div class="hint" style="align-self:center">Accepts: 500mb &nbsp;·&nbsp; 2gb &nbsp;·&nbsp; 0.5tb</div>
+    </div>
+  </div>
+
+  <div class="fp">
+    <div class="fp-title n">Search</div>
+    <div class="filter-row">
+      <div class="fg"><label>Site name</label><input type="text" id="nameFilter" class="wide" placeholder="type to search..."/></div>
+      <button class="rbtn" onclick="resetFilters()">↺ Reset all filters</button>
+    </div>
+  </div>
+
+  <div class="result-bar">
+    <div class="rc" id="resultInfo">Loading…</div>
+    <div class="legend">
+      <div class="li"><div class="ls" style="background:var(--accent-bw)"></div>Bandwidth</div>
+      <div class="li"><div class="ls" style="background:var(--accent-st)"></div>Storage</div>
+    </div>
+  </div>
+
+  <div class="tw">
+    <table>
+      <thead><tr>
+        <th style="width:155px" data-col="name" onclick="sortBy('name')">Site <span class="si">↕</span></th>
+        <th style="width:118px" data-col="bw" onclick="sortBy('bw')" class="active">Bandwidth <span class="si">↓</span></th>
+        <th style="width:98px" data-col="origin" onclick="sortBy('origin')">Origin <span class="si">↕</span></th>
+        <th style="width:98px" data-col="cdn" onclick="sortBy('cdn')">CDN <span class="si">↕</span></th>
+        <th style="width:108px" data-col="st" onclick="sortBy('st')">Storage <span class="si">↕</span></th>
+        <th style="width:92px" data-col="db" onclick="sortBy('db')">DB <span class="si">↕</span></th>
+        <th style="width:92px" data-col="files" onclick="sortBy('files')">Files <span class="si">↕</span></th>
+        <th style="width:130px">BW usage</th>
+        <th style="width:130px">Storage usage</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</main>
+
+<footer>ppllabs129 &nbsp;·&nbsp; Storage &amp; Bandwidth Report &nbsp;·&nbsp; 28 Apr – 28 May 2026</footer>
+
+<script>
+const BW=[["wnbfactory2",424911142798,10236629083,414674513715],["totalmaxhomes",235538687930,2681543151,232857144779],["pointhome",132266884627,4634676604,127632208023],["smartopspacove",123872912792,2762134623,121110778169],["rozellhomesstg",65133659937,11911836830,53221823107],["severyndevt",45950924446,3571731060,42379193386],["cottonwoodbuil",38889134737,11899910752,26989223985],["mediplan1",38879405043,17260729055,21618675988],["nationalmedia1",37668140519,12964424994,24703715525],["farabough",35758815293,12845941967,22912873326],["islandhealthfi",34243452538,2060343542,32183108996],["nexthorizonhom",31883493200,9059983214,22823509986],["ringplanet2",31290552061,5391691334,25898860727],["contractfrntr1",29995634474,9872395902,20123238572],["netzeroconstru",27809459570,6904027152,20905432418],["studeogyms",27797528958,1957492552,25840036406],["veronavineyar1",25124023571,2070565430,23053458141],["financialrgllc",24522364663,5247682367,19274682296],["vamethodlandin",19058036851,5256202655,13801834196],["forza2",18745149855,1219235067,17525914788],["delawareinteg1",18742838877,5179000179,13563838698],["crossfitncr",18415000591,1225427590,17189573001],["driveautoappea",17938958201,3246225538,14692732663],["higherpowertrg",16325219515,1886479130,14438740385],["betterlending4",16193879837,2611472456,13582407381],["championathle1",16164841954,4273674254,11891167700],["sheilariverala",15968158441,929792788,15038365653],["nationalmedia2",15548402466,1167295560,14381106906],["diablocf",15359612620,4222059237,11137553383],["starttvads",15285214976,1032987172,14252227804],["blockgcnew",15089725525,9655801077,5433924448],["clevelandcle",12922986672,5354251753,7568734919],["ljrealestate",12252370202,3715685298,8536684904],["lakejamespm",10257149073,3023461697,7233687376],["hirelplasticsm",9219042759,4250307107,4968735652],["j4exportcratin",8539546362,1743879511,6795666851],["axellebuilder1",7775836179,2527860970,5247975209],["synergypft1",7650671104,2256951655,5393719449],["onelifewellne2",7584399023,1297503067,6286895956],["chsolutions1",7006566031,1556538267,5450027764],["paramountcubin",6954362266,1647746284,5306615982],["ecpinvestment1",6883192178,6306220459,576971719],["iotacommunicat",6683133869,2369951419,4313182450],["summertowncons",6522319414,1793423837,4728895577],["patriotsafetya",6264410251,1559632044,4704778207],["eastsidedesiv2",6144834679,801178970,5343655709],["rcicorrals1",6035866369,1316776608,4719089761],["titusbuilders1",6002954418,2603678724,3399275694],["sdmplastics",5786220678,1337426761,4448793917],["delmardenver1",5782273518,1451747382,4330526136],["visionarycabi1",5725326321,655234176,5070092145],["grayleadbette1",5578960794,1272068395,4306892399],["redesignmagpc",5503691611,2560607072,2943084539],["danielsbydesgn",5254563449,1851958251,3402605198],["jfmt",5164549013,1154013042,4010535971],["pathfit",5146412403,1471499556,3674912847],["ontrackcoachin",5061280864,1699070153,3362210711],["delawareintegr",5008512151,1525131123,3483381028],["aurorasoftwar1",4871113980,1068499577,3802614403],["sawbuilt",4714376783,1213479300,3500897483],["ringplanet",4652689276,1381891954,3270797322],["hanson32websit",4442507581,714317062,3728190519],["mgcontractors",4363612853,759129660,3604483193],["aiexpresstrans",4362039411,475158885,3886880526],["nationalfitnes",4335398045,558129105,3777268940],["unionparkbosto",4322142704,1949167840,2372974864],["unifimdalerts",4301282404,988263623,3313018781],["andelsmanprod",4168612979,1148571982,3020040997],["genovafoundati",4027420498,1029568822,2997851676],["taylorhoover",3784348589,1290021991,2494326598],["demo25",3718013342,429096621,3288916721],["fitness360nyc",3650621911,637219896,3013402015],["hailstonepdr",3584069890,786684020,2797385870],["olivialopez",3369503518,540800052,2828703466],["novavistasite",3310137352,1178164463,2131972889],["blueskyhomes1",3268127905,1728017692,1540110213],["harleybrowneq",3264841588,752233317,2512608271],["wrestlernutri1",3239169838,1159791110,2079378728],["wtmconstructi1",3186354192,959139254,2227214938],["lopezphysical1",3090284764,584961120,2505323644],["stoutstrategie",3020929456,1093656271,1927273185],["yonifitlanding",2722092030,663823163,2058268867],["keelerlaw",2514450872,643507764,1870943108],["thelousyinvest",2473121491,2473121491,0],["kingacegaming2",2280253045,563539069,1716713976],["thegibbslawgrp",2082799124,260245854,1822553270],["distinctivecu2",2054285093,708435077,1345850016],["podcastnationa",2036612630,450193371,1586419259],["politicaladver",2035883388,411177996,1624705392],["commercialres",2005341095,498691005,1506650090],["empowerholstc",1930274892,505671688,1424603204],["aurorafreight",1907876528,705498659,1202377869],["helpaninja",1827884659,773588056,1054296603],["dwellingrealst",1813820207,1251253809,562566398],["novalanding1",1806038534,106675934,1699362600],["kaibuilt",1734160431,700651069,1033509362],["plitfunding",1687888103,760608830,927279273],["blockgc",1674560351,171666685,1502893666],["aurorasoft",1635560013,646891484,988668529],["magnificantwel",1565014266,781574146,783440120],["kaibuilt1",1563925655,511461439,1052464216],["theparkerjames",1395498314,303750200,1091748114],["kingdentalarts",1361093698,474282927,886810771],["selectcapitalf",1312326998,580459540,731867458],["proactivelega1",1284690477,313780984,970909493],["sewingschoolnc",1260456451,307724451,952732000],["nexthorizonold",1200876371,648287648,552588723],["opdconstruct1",1145962176,278225886,867736290],["opdconstructio",1145905808,242239468,903666340],["mediplanlandin",1129806217,154022763,975783454],["kellerwilliam2",1120067509,366303396,753764113],["karekonnect1",1116112975,328292252,787820723],["higherpowertra",1113885888,1113885888,0],["onelifewellnes",1112514865,343843374,768671491],["jrtconst",1086392560,447969234,638423326],["aegenviro",1059968709,338909564,721059145],["bluemountainch",1049589087,176605364,872983723],["selectcapital1",1022885561,328748871,694136690],["adamsfinancial",959573856,174905760,784668096],["landinglightso",944471008,88592229,855878779],["nmsnationaltv",916181499,277133984,639047515],["mymarketingpr1",900500015,123781398,776718617],["pelotondesignp",895556914,300501445,595055469],["myusfa",890186412,269228071,620958341],["mariachicalmec",856109879,238734860,617375019],["tpah",846216168,240007534,606208634],["nationalmedia3",805672982,217353739,588319243],["dimedicine",757950262,380245549,377704713],["sordsconstruct",631860023,227226917,404633106],["aegp1",623181212,209362362,413818850],["aloracolorado",616121960,110950589,505171371],["nationalmedias",615939175,130263580,485675595],["franchiseda",608232463,516941957,91290506],["thecenterforem",527789834,140390665,387399169],["supportaninja",507424080,204280909,303143171],["serviceslights",459637360,164668437,294968923],["forza2dev",458469022,78723910,379745112],["empowerholist1",452138273,108068684,344069589],["ringplanetv2",434989177,434988415,762],["regencyproper4",422348213,236354042,185994171],["localtvnms",411961819,84704655,327257164],["myschoolplanni",410261779,148339024,261922755],["sportsadvertis",403035338,108266821,294768517],["victorynano",402321005,73062221,329258784],["ambitiousente1",395409206,112663687,282745519],["quiltlizzy",371113383,153445509,217667874],["ppltemplate1",364484548,36118911,328365637],["vick756",338047378,61414812,276632566],["jandfconstruct",335833487,73559141,262274346],["freighttec",334829468,79519071,255310397],["netzeroconstld",333636243,80228872,253407371],["membershipsetp",330016255,223382179,106634076],["bloganinja",317649858,86214362,231435496],["vickdemo",317372045,317372045,0],["yonifit",305390076,161689306,143700770],["augustdodds",289560951,66338101,223222850],["delawareintstg",273346903,178419727,94927176],["portalmyschool",259463268,107042791,152420477],["distinctivecu1",252459057,52111770,200347287],["bluemountaincu",246519686,58514693,188004993],["aharonigroup",243909251,66845423,177063828],["bluespiritsdis",233923276,66901296,167021980],["smartopspacov1",210929752,50937510,159992242],["cecibatesch",210761000,12752111,198008889],["brezigrowthmar",196826069,39405018,157421051],["nyacklawsite",178120130,45970732,132149398],["empowerholisti",175342155,29554294,145787861],["missioncentere",173023471,4006577,169016894],["lightsodaontap",170846370,56989543,113856827],["landingbotelho",165650098,44765253,120884845],["parkerjamesgrp",164117136,41434488,122682648],["frplan",162052123,61939376,100112747],["dwelling1",160380640,69636012,90744628],["thegenovafound",149502243,33785164,115717079],["knowledgebasep",148684010,51570540,97113470],["playbooksetpoi",144520193,46475768,98044425],["freeaninja",135506627,42695731,92810896],["summertowncstg",132893014,96331187,36561827],["unifiedcarel1",130673703,22777403,107896300],["axellebuilders",125331215,24580219,100750996],["blockgc2",124557152,33131440,91425712],["bokapsys",121663434,17204508,104458926],["fdg1",111571100,15642434,95928666],["mosspointfina1",102520418,28392597,74127821],["tessenergy1",101581690,42209902,59371788],["titusbuilders",92867785,22997095,69870690],["investcovenant",83842511,25035092,58807419],["packagesppl",82437510,22867304,59570206],["gymmarketing",80359729,13989971,66369758],["unlockedrespar",78146898,38454813,39692085],["lightsodastg",67984175,67982645,1530],["forza1stg",54160069,27077656,27082413],["kingace",53752438,21571590,32180848],["regencyproper3",48945000,17413407,31531593],["rcicorrals",46606878,19815704,26791174],["djfamilylaw1",46596010,12732294,33863716],["k12lunchnlearn",46566604,16287252,30279352],["thegibbslaw",44894232,12016980,32877252],["erabeau",44478252,16723944,27754308],["syntechintl",39572375,14009370,25563005],["faraboughhome1",37946044,11026635,26919409],["sheilarivera",37815173,10554345,27260828],["unifiedcarehos",36847921,17601674,19246247],["delmardenver",36708416,9522412,27186004],["severyndevelop",35993067,16103076,19889991],["covenantventur",35223647,8729954,26493693],["blueskyhomes",33232566,8574793,24657773],["novavistaprop",32576081,8362612,24213469],["mciirathprope",31856795,8380397,23476398],["bravosbuilders",30510091,7026880,23483211],["rozellhomes",29887472,7173477,22713995],["guidebookpplla",27674992,14068374,13606618],["aurorasoft1",27187393,8197952,18989441],["keelerandkeele",26962889,3233350,23729539],["edunaut",26960785,15599660,11361125],["sawbuilt1",25912276,9167070,16745206],["wrestlernuti2",18645263,3584334,15060929],["ovenantventure",18338021,3540081,14797940],["netzero1",18316494,3546601,14769893],["voray",16523272,6882149,9641123],["pointehomes",16110883,3935986,12174897],["transformmedsp",12023930,5982833,6041097],["designsunlimit",9759275,577829,9181446],["forzafitness",9754692,568397,9186295],["mymarketingstg",9181468,4571239,4610229],["ppllanding",9135668,377952,8757716],["pelotonnew",8988219,4445392,4542827],["aninjacom",8813680,8813680,0],["healthline1",8256872,4150826,4106046],["thelousyv2",7411423,3675952,3735471],["regencyproper",7200874,958130,6242744],["palmharborhome",6700362,243374,6456988],["wnbfactorystg",5461016,4553034,907982],["landingpaget2",4269445,2105382,2164063],["aurorainc",4218880,2060666,2158214],["frederickplumb",3957126,1591965,2365161],["frederickpldev",3045745,1432150,1613595],["airdocs",2262112,1727740,534372],["onelifemedslp",2216930,1380996,835934],["fullyhealedtes",1973829,1113015,860814],["harleybrownequ",1559099,567400,991699],["skinandtonicbr",1458721,1458721,0],["mciirathprop",1436828,674739,762089],["clevelandcusto",1415830,17855,1397975],["veronavineyard",1337171,619055,718116],["missioncenter1",1105695,589932,515763],["americaniradem",922273,614410,307863],["pelotongrpdev",842797,441060,401737],["nyacklaw2",747606,373691,373915],["eugenedb",711956,709494,2462],["driveautostg",604642,604642,0],["opdconstruct",534799,281493,253306],["ambitiousenter",480638,235240,245398],["lawofficesofr1",440824,222518,218306],["studeogymsa2p",366324,202905,163419],["visionpointhom",363356,170791,192565],["wtmconstructio",318085,172895,145190],["wordpress1234",299253,140999,158254],["solcrossfit",265932,165925,100007],["megagrafixdev",263786,130148,133638],["ppllabssites",252019,115843,136176],["orkastg",239540,102636,136904],["thrivehealthll",123816,119331,4485],["smbedge",89861,2336,87525],["jjpcapitaltemp",40096,38972,1124],["cainanddaniell",29615,1845,27770],["erabeauty",0,0,0],["erabeautyusa",0,0,0],["kingacegaming",0,0,0]];
+const ST=[["lakejamespm",6774652928,264114176,6510538752],["severyndevt",4766957568,137281536,4629676032],["nexthorizonold",4746637312,759472128,3987165184],["titusbuilders1",4369805312,85471232,4284334080],["diablocf",4305088512,290238464,4014850048],["pelotondesignp",4229201920,434188288,3795013632],["cottonwoodbuil",4214943744,85221376,4129722368],["sawbuilt",3990355968,47038464,3943317504],["ecpinvestment1",3935772672,927539200,3008233472],["nexthorizonhom",3659051008,98078720,3560972288],["ljrealestate",3634135040,255651840,3378483200],["islandhealthfi",3279089664,394858496,2884231168],["onelifewellne2",3195834368,246710272,2949124096],["blockgcnew",2892406784,91193344,2801213440],["delawareintstg",2717118464,369844224,2347274240],["championathle1",2712154112,112484352,2599669760],["delawareinteg1",2702684160,352894976,2349789184],["contractfrntr1",2566565888,747012096,1819553792],["clevelandcle",2475032576,61943808,2413088768],["farabough",2402557952,43552768,2359005184],["wrestlernutri1",2401607680,148959232,2252648448],["blueskyhomes1",2160095232,47857664,2112237568],["driveautoappea",2125488128,161599488,1963888640],["eastsidedesiv2",2106880000,69967872,2036912128],["totalmaxhomes",2060001280,133959680,1926041600],["ringplanet",2007326720,515932160,1491394560],["axellebuilder1",1996664832,45957120,1950707712],["yonifitlanding",1963311104,250589184,1712721920],["nationalmedia1",1916395520,205225984,1711169536],["synergypft1",1800433664,175947776,1624485888],["financialrgllc",1774403584,51765248,1722638336],["myschoolplanni",1711443968,143597568,1567846400],["redesignmagpc",1702346752,172728320,1529618432],["netzeroconstru",1672646656,44335104,1628311552],["edunaut",1632423936,128196608,1504227328],["hirelplasticsm",1629130752,66678784,1562451968],["magnificantwel",1601851392,179224576,1422626816],["unlockedrespar",1591193600,119967744,1471225856],["higherpowertrg",1563193344,163516416,1399676928],["delawareintegr",1555697664,217079808,1338617856],["nationalmedias",1548107776,130691072,1417416704],["yonifit",1545084928,74432512,1470652416],["studeogyms",1529700352,253935616,1275764736],["rozellhomesstg",1450696704,41320448,1409376256],["jfmt",1437704192,38055936,1399648256],["delmardenver1",1363689472,83812352,1279877120],["danielsbydesgn",1333379072,79290368,1254088704],["freighttec",1225576448,144420864,1081155584],["empowerholstc",1197182976,111013888,1086169088],["visionarycabi1",1185718272,40939520,1144778752],["taylorhoover",1175937024,66797568,1109139456],["mgcontractors",1150537728,41250816,1109286912],["andelsmanprod",1109172224,178552832,930619392],["mymarketingpr1",1063059456,50024448,1013035008],["aninjacom",1058631680,320602112,738029568],["summertowncons",1048989696,43372544,1005617152],["mymarketingstg",1038512128,49176576,989335552],["supportaninja",1017221120,128536576,888684544],["sewingschoolnc",985485312,94015488,891469824],["helpaninja",971980800,108097536,863883264],["ringplanet2",967073792,142061568,825012224],["kingdentalarts",959512576,78671872,880840704],["rcicorrals1",957616128,100306944,857309184],["crossfitncr",944316416,263630848,680685568],["driveautostg",924217344,118816768,805400576],["keelerlaw",913092608,37994496,875098112],["unifimdalerts",904716288,93310976,811405312],["kellerwilliam2",904073216,118464512,785608704],["betterlending4",901038080,158703616,742334464],["mediplan1",890904576,216539136,674365440],["unionparkbosto",866324480,105820160,760504320],["fullyhealedtes",851439616,109813760,741625856],["grayleadbette1",850558976,81711104,768847872],["higherpowertra",842084352,171388928,670695424],["chsolutions1",833740800,109404160,724336640],["pointhome",831741952,45375488,786366464],["ontrackcoachin",807403520,139366400,668037120],["fitness360nyc",801722368,174088192,627634176],["kaibuilt",800104448,66088960,734015488],["healthline1",799866880,92151808,707715072],["iotacommunicat",795033600,135192576,659841024],["paramountcubin",790077440,82522112,707555328],["veronavineyar1",787025920,92639232,694386688],["demo25",772247552,184369152,587878400],["stoutstrategie",769769472,112451584,657317888],["dimedicine",740777984,96366592,644411392],["vamethodlandin",727252992,26484736,700768256],["blockgc2",717197312,91070464,626126848],["patriotsafetya",714170368,134156288,580014080],["wnbfactorystg",711172096,156553216,554618880],["opdconstruct1",710475776,121729024,588746752],["wnbfactory2",700960768,47456256,653504512],["genovafoundati",699912192,39305216,660606976],["novavistasite",697417728,45383680,652034048],["portalmyschool",681426944,195637248,485789696],["lopezphysical1",676990976,90161152,586829824],["plitfunding",676225024,88715264,587509760],["nationalfitnes",671465472,108699648,562765824],["forza2",670822400,41148416,629673984],["hailstonepdr",667779072,90898432,576880640],["forza2dev",664920064,40022016,624898048],["voray",664559616,36454400,628105216],["bloganinja",657170432,128376832,528793600],["distinctivecu2",648024064,43393024,604631040],["sdmplastics",646918144,99840000,547078144],["forza1stg",642158592,40005632,602152960],["aurorasoftwar1",639393792,90841088,548552704],["thegenovafound",631545856,32284672,599261184],["mediplanlandin",630042624,116297728,513744896],["opdconstructio",622276608,80662528,541614080],["wtmconstructi1",616906752,38891520,578015232],["sordsconstruct",611033088,27836416,583196672],["thelousyinvest",598388736,77373440,521015296],["karekonnect1",597995520,84688896,513306624],["franchiseda",594620416,111812608,482807808],["pathfit",594071552,38256640,555814912],["smartopspacove",591577088,51351552,540225536],["commercialres",585330688,114417664,470913024],["palmharborhome",581632000,26365952,555266048],["novalanding1",580698112,29097984,551600128],["selectcapitalf",572690432,29851648,542838784],["brezigrowthmar",559808512,104890368,454918144],["olivialopez",559177728,28581888,530595840],["j4exportcratin",555929600,47001600,508928000],["victorynano",549130240,52547584,496582656],["landinglightso",541335552,101515264,439820288],["summertowncstg",540971008,40775680,500195328],["proactivelega1",536166400,134860800,401305600],["mariachicalmec",532684800,25718784,506966016],["ringplanetv2",531824640,111136768,420687872],["adamsfinancial",527462400,82907136,444555264],["k12lunchnlearn",525111296,72617984,452493312],["selectcapital1",525070336,39882752,485187584],["blockgc",516554752,40243200,476311552],["myusfa",513110016,104366080,408743936],["pointehomes",508026880,28438528,479588352],["vickdemo",507404288,91365376,416038912],["aiexpresstrans",506859520,53968896,452890624],["starttvads",501862400,52482048,449380352],["harleybrowneq",496173056,75419648,420753408],["regencyproper4",496103424,40251392,455852032],["nationalmedia2",491143168,52682752,438460416],["aloracolorado",489750528,86142976,403607552],["packagesppl",482742272,112889856,369852416],["hanson32websit",481861632,36704256,445157376],["dwellingrealst",479051776,29143040,449908736],["membershipsetp",478814208,96591872,382222336],["bluemountainch",474738688,40095744,434642944],["sheilariverala",467447808,49803264,417644544],["smbedge",463015936,40153088,422862848],["knowledgebasep",459862016,97140736,362721280],["tpah",458858496,58163200,400695296],["nyacklawsite",453738496,36036608,417701888],["nyacklaw2",446132224,37142528,408989696],["onelifewellnes",443469824,66895872,376573952],["kingacegaming2",442314752,48697344,393617408],["missioncenter1",441839616,35418112,406421504],["podcastnationa",438067200,39223296,398843904],["aurorasoft",434786304,47407104,387379200],["politicaladver",434089984,39202816,394887168],["bluemountaincu",432136192,38780928,393355264],["aurorafreight",429924352,37457920,392466432],["thecenterforem",428138496,37462016,390676480],["mosspointfina1",426872832,41771008,385101824],["cainanddaniell",425750528,84381696,341368832],["netzeroconstld",424505344,28737536,395767808],["nmsnationaltv",423657472,35528704,388128768],["playbooksetpoi",420118528,84594688,335523840],["mciirathprope",414789632,25509888,389279744],["sportsadvertis",412307456,39051264,373256192],["aharonigroup",404934656,79597568,325337088],["frplan",404480000,94179328,310300672],["aegenviro",403496960,28946432,374550528],["thegibbslawgrp",399618048,41787392,357830656],["airdocs",394350592,82759680,311590912],["aegp1",392105984,29388800,362717184],["pelotonnew",391323648,29663232,361660416],["jrtconst",386543616,28893184,357650432],["localtvnms",386502656,36638720,349863936],["lightsodastg",384430080,92049408,292380672],["nationalmedia3",382922752,26554368,356368384],["theparkerjames",382410752,27537408,354873344],["gymmarketing",378220544,78114816,300105728],["djfamilylaw1",377569280,78385152,299184128],["kaibuilt1",377470976,25784320,351686656],["thelousyv2",374345728,21172224,353173504],["blueskyhomes",365740032,26624000,339116032],["thegibbslaw",365608960,26574848,339034112],["freeaninja",363249664,84803584,278446080],["thrivehealthll",359866368,58552320,301314048],["frederickpldev",358629376,91299840,267329536],["onelifemedslp",357728256,70848512,286879744],["transformmedsp",354373632,27754496,326619136],["missioncentere",354004992,26972160,327032832],["studeogymsa2p",352321536,84709376,267612160],["pelotongrpdev",352059392,37298176,314761216],["keelerandkeele",350011392,27766784,322244608],["parkerjamesgrp",349577216,27738112,321839104],["tessenergy1",349458432,24363008,325095424],["ambitiousente1",346275840,25485312,320790528],["cecibatesch",343511040,25821184,317689856],["harleybrownequ",341856256,83673088,258183168],["lawofficesofr1",338104320,25427968,312676352],["dwelling1",333565952,25743360,307822592],["regencyproper3",333402112,25767936,307634176],["ppltemplate1",328601600,21602304,306999296],["americaniradem",324841472,26812416,298029056],["empowerholist1",323092480,25419776,297672704],["bluespiritsdis",322613248,54009856,268603392],["jandfconstruct",322310144,27754496,294555648],["fdg1",317702144,24326144,293376000],["rozellhomes",316366848,24215552,292151296],["bravosbuilders",314834944,24215552,290619392],["investcovenant",314212352,35667968,278544384],["augustdodds",313929728,26275840,287653888],["serviceslights",313315328,14962688,298352640],["novavistaprop",313110528,24346624,288763904],["delmardenver",313024512,24285184,288739328],["titusbuilders",312950784,24215552,288735232],["axellebuilders",312582144,24215552,288366592],["distinctivecu1",312446976,24207360,288239616],["faraboughhome1",312336384,24248320,288088064],["covenantventur",312279040,24231936,288047104],["sawbuilt1",312233984,24215552,288018432],["sheilarivera",312061952,24215552,287846400],["wrestlernuti2",309194752,18956288,290238464],["lightsodaontap",308928512,14962688,293965824],["syntechintl",307335168,15486976,291848192],["ovenantventure",306761728,18935808,287825920],["netzero1",306753536,18927616,287825920],["clevelandcusto",306008064,26374144,279633920],["rcicorrals",304828416,14893056,289935360],["unifiedcarehos",304189440,14864384,289325056],["bokapsys",303554560,25341952,278212608],["severyndevelop",303153152,14909440,288243712],["erabeau",302526464,14909440,287617024],["kingace",301367296,13840384,287526912],["veronavineyard",296570880,13893632,282677248],["smartopspacov1",292265984,25382912,266883072],["wtmconstructio",292257792,26411008,265846784],["designsunlimit",291909632,25329664,266579968],["ambitiousenter",291356672,24260608,267096064],["visionpointhom",290885632,25325568,265560064],["opdconstruct",290803712,25317376,265486336],["empowerholisti",289112064,14958592,274153472],["landingbotelho",288542720,24293376,264249344],["guidebookpplla",286502912,15380480,271122432],["unifiedcarel1",283963392,15265792,268697600],["ppllanding",282697728,15187968,267509760],["solcrossfit",280113152,14913536,265199616],["forzafitness",277831680,30883840,246947840],["vick756",267030528,24866816,242163712],["aurorasoft1",260251648,14852096,245399552],["orkastg",251805696,13799424,238006272],["quiltlizzy",242561024,15478784,227082240],["landingpaget2",240062464,15257600,224804864],["skinandtonicbr",184823808,51736576,133087232],["eugenedb",179638272,51970048,127668224],["frederickplumb",163766272,59150336,104615936],["megagrafixdev",133971968,2084864,131887104],["ppllabssites",121851904,36085760,85766144],["mciirathprop",98811904,2088960,96722944],["regencyproper",95690752,1966080,93724672],["wordpress1234",94859264,1921024,92938240],["jjpcapitaltemp",94777344,1970176,92807168],["aurorainc",90710016,1970176,88739840],["erabeauty",0,0,0],["erabeautyusa",0,0,0],["kingacegaming",0,0,0]];
+
+const stMap={};
+ST.forEach(r=>{stMap[r[0]]={st:r[1],db:r[2],files:r[3]};});
+const DATA=BW.filter(r=>r[1]>0).map(r=>{
+  const s=stMap[r[0]]||{st:0,db:0,files:0};
+  return{name:r[0],bw:r[1],origin:r[2],cdn:r[3],st:s.st,db:s.db,files:s.files};
+});
+const MAX_BW=Math.max(...DATA.map(d=>d.bw));
+const MAX_ST=Math.max(...DATA.map(d=>d.st));
+
+function fmt(b){
+  if(b>=1099511627776)return(b/1099511627776).toFixed(2)+' TB';
+  if(b>=1073741824)return(b/1073741824).toFixed(2)+' GB';
+  if(b>=1048576)return(b/1048576).toFixed(1)+' MB';
+  if(b>=1024)return(b/1024).toFixed(0)+' KB';
+  return b+' B';
+}
+function parseSize(v){
+  if(!v||!v.trim())return null;
+  const s=v.trim().toLowerCase();
+  const m=s.match(/^([\d.]+)\s*(tb|gb|mb|kb)?$/);
+  if(!m)return false;
+  return parseFloat(m[1])*{tb:1099511627776,gb:1073741824,mb:1048576,kb:1024}[m[2]||'gb'];
+}
+
+let sortCol='bw',sortDir=-1,bwMin=null,bwMax=null,stMin=null,stMax=null,nameQ='';
+
+function bind(id,setter){
+  document.getElementById(id).addEventListener('input',function(){
+    const v=parseSize(this.value);
+    this.classList.toggle('invalid',this.value.trim()!==''&&v===false);
+    setter(v===false?null:v);render();
+  });
+}
+bind('bwMin',v=>bwMin=v);
+bind('bwMax',v=>bwMax=v);
+bind('stMin',v=>stMin=v);
+bind('stMax',v=>stMax=v);
+document.getElementById('nameFilter').addEventListener('input',function(){nameQ=this.value.toLowerCase().trim();render();});
+
+function resetFilters(){
+  ['bwMin','bwMax','stMin','stMax','nameFilter'].forEach(id=>{
+    const el=document.getElementById(id);el.value='';el.classList.remove('invalid');
+  });
+  bwMin=null;bwMax=null;stMin=null;stMax=null;nameQ='';render();
+}
+
+function sortBy(col){
+  if(sortCol===col)sortDir*=-1;else{sortCol=col;sortDir=-1;}
+  document.querySelectorAll('th').forEach(th=>{
+    const c=th.dataset.col;
+    th.classList.toggle('active',c===sortCol);
+    const si=th.querySelector('.si');
+    if(si)si.textContent=c===sortCol?(sortDir===-1?'↓':'↑'):'↕';
+  });render();
+}
+
+function render(){
+  let rows=[...DATA];
+  if(bwMin!==null)rows=rows.filter(r=>r.bw>=bwMin);
+  if(bwMax!==null)rows=rows.filter(r=>r.bw<=bwMax);
+  if(stMin!==null)rows=rows.filter(r=>r.st>=stMin);
+  if(stMax!==null)rows=rows.filter(r=>r.st<=stMax);
+  if(nameQ)rows=rows.filter(r=>r.name.includes(nameQ));
+  rows.sort((a,b)=>{
+    const av=sortCol==='name'?a.name:a[sortCol];
+    const bv=sortCol==='name'?b.name:b[sortCol];
+    return typeof av==='string'?sortDir*av.localeCompare(bv):sortDir*(av-bv);
+  });
+  const tb=rows.reduce((s,r)=>s+r.bw,0);
+  const ts=rows.reduce((s,r)=>s+r.st,0);
+  document.getElementById('m-count').textContent=rows.length;
+  document.getElementById('m-bw').textContent=fmt(tb);
+  document.getElementById('m-st').textContent=fmt(ts);
+  document.getElementById('m-avg').textContent=rows.length?fmt(Math.round(tb/rows.length)):'—';
+  document.getElementById('resultInfo').innerHTML='Showing <span>'+rows.length+'</span> of <span>'+DATA.length+'</span> sites';
+  const tbody=document.getElementById('tbody');
+  if(!rows.length){
+    tbody.innerHTML='<tr><td colspan="9" class="nr"><strong>No results</strong>No sites match the current filters.</td></tr>';
+    return;
+  }
+  tbody.innerHTML=rows.map(r=>{
+    const bp=MAX_BW>0?Math.round(r.bw/MAX_BW*100):0;
+    const sp=MAX_ST>0?Math.round(r.st/MAX_ST*100):0;
+    return '<tr>'
+      +'<td class="cn" title="'+r.name+'">'+r.name+'</td>'
+      +'<td><span class="pill pill-bw">'+fmt(r.bw)+'</span></td>'
+      +'<td class="cm">'+fmt(r.origin)+'</td>'
+      +'<td class="cm">'+fmt(r.cdn)+'</td>'
+      +'<td><span class="pill pill-st">'+(r.st?fmt(r.st):'—')+'</span></td>'
+      +'<td class="cm">'+(r.db?fmt(r.db):'—')+'</td>'
+      +'<td class="cm">'+(r.files?fmt(r.files):'—')+'</td>'
+      +'<td><div class="bw-cell"><div class="bt"><div class="bf" style="width:'+bp+'%;background:#1a6fd4"></div></div><span class="bp">'+bp+'%</span></div></td>'
+      +'<td><div class="bw-cell"><div class="bt"><div class="bf" style="width:'+sp+'%;background:#0fa86a"></div></div><span class="bp">'+sp+'%</span></div></td>'
+      +'</tr>';
+  }).join('');
+}
+render();
+</script>
+</body>
+</html>
